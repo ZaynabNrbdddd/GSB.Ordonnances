@@ -36,9 +36,10 @@
             this.btnReset = new System.Windows.Forms.Button();
             this.dgvPatients = new System.Windows.Forms.DataGridView();
             this.btnNouveauPatient = new System.Windows.Forms.Button();
-            this.btnVoirDetail = new System.Windows.Forms.Button();
             this.btnSupprimer = new System.Windows.Forms.Button();
             this.btnNouvelleOrdonnance = new System.Windows.Forms.Button();
+            this.btnModifier = new System.Windows.Forms.Button();
+            this.btnTableauBord = new System.Windows.Forms.Button();
             ((System.ComponentModel.ISupportInitialize)(this.dgvPatients)).BeginInit();
             this.SuspendLayout();
             // 
@@ -119,19 +120,9 @@
             this.btnNouveauPatient.UseVisualStyleBackColor = true;
             this.btnNouveauPatient.Click += new System.EventHandler(this.btnNouveauPatient_Click);
             // 
-            // btnVoirDetail
-            // 
-            this.btnVoirDetail.Location = new System.Drawing.Point(222, 444);
-            this.btnVoirDetail.Name = "btnVoirDetail";
-            this.btnVoirDetail.Size = new System.Drawing.Size(116, 27);
-            this.btnVoirDetail.TabIndex = 8;
-            this.btnVoirDetail.Text = "Voir détail";
-            this.btnVoirDetail.UseVisualStyleBackColor = true;
-            this.btnVoirDetail.Click += new System.EventHandler(this.btnVoirDetail_Click);
-            // 
             // btnSupprimer
             // 
-            this.btnSupprimer.Location = new System.Drawing.Point(369, 444);
+            this.btnSupprimer.Location = new System.Drawing.Point(337, 444);
             this.btnSupprimer.Name = "btnSupprimer";
             this.btnSupprimer.Size = new System.Drawing.Size(116, 27);
             this.btnSupprimer.TabIndex = 9;
@@ -141,7 +132,7 @@
             // 
             // btnNouvelleOrdonnance
             // 
-            this.btnNouvelleOrdonnance.Location = new System.Drawing.Point(516, 444);
+            this.btnNouvelleOrdonnance.Location = new System.Drawing.Point(473, 444);
             this.btnNouvelleOrdonnance.Name = "btnNouvelleOrdonnance";
             this.btnNouvelleOrdonnance.Size = new System.Drawing.Size(195, 27);
             this.btnNouvelleOrdonnance.TabIndex = 10;
@@ -149,14 +140,35 @@
             this.btnNouvelleOrdonnance.UseVisualStyleBackColor = true;
             this.btnNouvelleOrdonnance.Click += new System.EventHandler(this.btnNouvelleOrdonnance_Click);
             // 
+            // btnModifier
+            // 
+            this.btnModifier.Location = new System.Drawing.Point(202, 444);
+            this.btnModifier.Name = "btnModifier";
+            this.btnModifier.Size = new System.Drawing.Size(118, 27);
+            this.btnModifier.TabIndex = 11;
+            this.btnModifier.Text = "Modifier";
+            this.btnModifier.UseVisualStyleBackColor = true;
+            this.btnModifier.Click += new System.EventHandler(this.btnModifier_Click);
+            // 
+            // btnTableauBord
+            // 
+            this.btnTableauBord.Location = new System.Drawing.Point(685, 444);
+            this.btnTableauBord.Name = "btnTableauBord";
+            this.btnTableauBord.Size = new System.Drawing.Size(142, 27);
+            this.btnTableauBord.TabIndex = 12;
+            this.btnTableauBord.Text = "Tableau de bord";
+            this.btnTableauBord.UseVisualStyleBackColor = true;
+            this.btnTableauBord.Click += new System.EventHandler(this.btnTableauBord_Click);
+            // 
             // PatientListForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 16F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(882, 553);
+            this.Controls.Add(this.btnTableauBord);
+            this.Controls.Add(this.btnModifier);
             this.Controls.Add(this.btnNouvelleOrdonnance);
             this.Controls.Add(this.btnSupprimer);
-            this.Controls.Add(this.btnVoirDetail);
             this.Controls.Add(this.btnNouveauPatient);
             this.Controls.Add(this.dgvPatients);
             this.Controls.Add(this.btnReset);
@@ -185,8 +197,9 @@
         private System.Windows.Forms.Button btnReset;
         private System.Windows.Forms.DataGridView dgvPatients;
         private System.Windows.Forms.Button btnNouveauPatient;
-        private System.Windows.Forms.Button btnVoirDetail;
         private System.Windows.Forms.Button btnSupprimer;
         private System.Windows.Forms.Button btnNouvelleOrdonnance;
+        private System.Windows.Forms.Button btnModifier;
+        private System.Windows.Forms.Button btnTableauBord;
     }
 }

@@ -1,10 +1,13 @@
-﻿namespace GSB.Ordonnances.Models
+﻿using System.Collections.Generic;
+
+namespace GSB.Ordonnances.Models
 {
     public class Medicament
     {
         // ATTRIBUTS
         private string nom;
         private string dosage;
+        private List<Molecule> molecules;
 
         // ACCESSEURS / MUTATEURS
         public string getNom() { return this.nom; }
@@ -25,12 +28,22 @@
             set { dosage = value; }
         }
 
+        public List<Molecule> Molecules
+        {
+            get { return molecules; }
+            set { molecules = value; }
+        }
+
         // CONSTRUCTEURS
-        public Medicament() { }
+        public Medicament()
+        {
+            this.molecules = new List<Molecule>();
+        }
         public Medicament(string nom, string dosage)
         {
             this.nom = nom;
             this.dosage = dosage;
+            this.molecules = new List<Molecule>();
         }
 
         // MÉTHODES

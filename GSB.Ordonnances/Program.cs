@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Windows.Forms;
+using GSB.Ordonnances.Controllers;
 using GSB.Ordonnances.Views;
 
 namespace GSB.Ordonnances
@@ -11,6 +12,8 @@ namespace GSB.Ordonnances
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+
+            new MedecinController().HasherMotsDePasseExistants();
 
             LoginForm login = new LoginForm();
             if (login.ShowDialog() == DialogResult.OK)

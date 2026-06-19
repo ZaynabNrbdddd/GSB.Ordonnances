@@ -96,9 +96,8 @@ namespace GSB.Ordonnances.Views
             if (e.RowIndex < 0) return;
 
             Patient p = (Patient)dgvPatients.Rows[e.RowIndex].DataBoundItem;
-            PatientEditForm form = new PatientEditForm(p);
-            if (form.ShowDialog(this) == DialogResult.OK)
-                RafraichirListe();
+            PatientDetailForm fiche = new PatientDetailForm(p.Id);
+            fiche.ShowDialog(this);
         }
 
         private void btnNouveauPatient_Click(object sender, EventArgs e)
@@ -108,14 +107,7 @@ namespace GSB.Ordonnances.Views
                 RafraichirListe();
         }
 
-        private void btnVoirDetail_Click(object sender, EventArgs e)
-        {
-            if (dgvPatients.CurrentRow == null) return;
-
-            Patient p = (Patient)dgvPatients.CurrentRow.DataBoundItem;
-            PatientDetailForm fiche = new PatientDetailForm(p.Id);
-            fiche.ShowDialog(this);
-        }
+       
 
         private void btnSupprimer_Click(object sender, EventArgs e)
         {
@@ -156,6 +148,21 @@ namespace GSB.Ordonnances.Views
         private void btnNouvelleOrdonnance_Click(object sender, EventArgs e)
         {
             OrdonnanceEditForm form = new OrdonnanceEditForm();
+            if (form.ShowDialog(this) == DialogResult.OK)
+                RafraichirListe();
+        }
+        private void btnTableauBord_Click(object sender, EventArgs e)
+        {
+            TableauBordForm form = new TableauBordForm();
+            form.ShowDialog(this);
+        }
+
+        private void btnModifier_Click(object sender, EventArgs e)
+        {
+            if (dgvPatients.CurrentRow == null) return;
+
+            Patient p = (Patient)dgvPatients.CurrentRow.DataBoundItem;
+            PatientEditForm form = new PatientEditForm(p);
             if (form.ShowDialog(this) == DialogResult.OK)
                 RafraichirListe();
         }

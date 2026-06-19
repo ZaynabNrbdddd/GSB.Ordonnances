@@ -38,6 +38,7 @@
             this.btnSupprimerLigne = new System.Windows.Forms.Button();
             this.btnAnnuler = new System.Windows.Forms.Button();
             this.btnEnregistrer = new System.Windows.Forms.Button();
+            this.btnVoirMolecules = new System.Windows.Forms.Button();
             ((System.ComponentModel.ISupportInitialize)(this.dgvLignes)).BeginInit();
             this.SuspendLayout();
             // 
@@ -133,14 +134,25 @@
             this.btnEnregistrer.Text = "Enregistrer";
             this.btnEnregistrer.UseVisualStyleBackColor = true;
             this.btnEnregistrer.Click += new System.EventHandler(this.btnEnregistrer_Click);
-            // 
+            //
+            // btnVoirMolecules
+            //
+            this.btnVoirMolecules.Location = new System.Drawing.Point(263, 402);
+            this.btnVoirMolecules.Name = "btnVoirMolecules";
+            this.btnVoirMolecules.Size = new System.Drawing.Size(120, 29);
+            this.btnVoirMolecules.TabIndex = 10;
+            this.btnVoirMolecules.Text = "Voir molécules";
+            this.btnVoirMolecules.UseVisualStyleBackColor = true;
+            this.btnVoirMolecules.Click += new System.EventHandler(this.btnVoirMolecules_Click);
+            //
             // OrdonnanceEditForm
-            // 
+            //
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 16F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(682, 453);
             this.Controls.Add(this.btnAnnuler);
             this.Controls.Add(this.btnEnregistrer);
+            this.Controls.Add(this.btnVoirMolecules);
             this.Controls.Add(this.btnSupprimerLigne);
             this.Controls.Add(this.btnAjouterLigne);
             this.Controls.Add(this.label3);
@@ -174,5 +186,6 @@
         private System.Windows.Forms.Button btnSupprimerLigne;
         private System.Windows.Forms.Button btnAnnuler;
         private System.Windows.Forms.Button btnEnregistrer;
+        private System.Windows.Forms.Button btnVoirMolecules;
     }
 }

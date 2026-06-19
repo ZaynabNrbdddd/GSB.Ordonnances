@@ -31,5 +31,35 @@ namespace GSB.Ordonnances.Controllers
 
             return medicaments;
         }
+
+        public List<Molecule> ObtenirMoleculesParMedicament(int codeMedicament)
+        {
+            List<Molecule> molecules = new List<Molecule>();
+
+            string sql = "SELECT mo.codeMolecule, mo.nom " +
+                         "FROM MOLECULE mo " +
+                         "JOIN COMPOSER c ON c.codeMolecule = mo.codeMolecule " +
+                         "WHERE c.codeMedicament = @code " +
+                         "ORDER BY mo.nom";
+
+            using (MySqlConnection cnx = DbConnexion.Ouvrir())
+            using (MySqlCommand cmd = new MySqlCommand(sql, cnx))
+            {
+                cmd.Parameters.AddWithValue("@code", codeMedicament);
+
+                using (MySqlDataReader r = cmd.ExecuteReader())
+                {
+                    while (r.Read())
+                    {
+                        Molecule mol = new Molecule();
+                        mol.Id = r.GetInt32("codeMolecule");
+                        mol.setNom(r.GetString("nom"));
+                        molecules.Add(mol);
+                    }
+                }
+            }
+
+            return molecules;
+        }
     }
 }

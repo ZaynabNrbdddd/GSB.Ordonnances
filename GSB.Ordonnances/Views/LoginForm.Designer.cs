@@ -56,6 +56,7 @@
             // 
             this.txtMotDePasse.Location = new System.Drawing.Point(141, 64);
             this.txtMotDePasse.Name = "txtMotDePasse";
+            this.txtMotDePasse.PasswordChar = '●';
             this.txtMotDePasse.Size = new System.Drawing.Size(116, 22);
             this.txtMotDePasse.TabIndex = 3;
             // 
@@ -106,7 +107,6 @@
             this.SizeGripStyle = System.Windows.Forms.SizeGripStyle.Hide;
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "Connexion";
-            
             this.ResumeLayout(false);
             this.PerformLayout();
 

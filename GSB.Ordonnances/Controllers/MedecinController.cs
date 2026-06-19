@@ -51,21 +51,59 @@ namespace GSB.Ordonnances.Controllers
                     {
                         string hashStocke = r.GetString("motDePasse");
 
-                        // Comparaison simple pour l'instant
-                        // (le prof mentionne bcrypt mais ce n'est pas obligatoire pour le rendu)
-                        if (motDePasse == hashStocke)
+                        if (!BCrypt.Net.BCrypt.Verify(motDePasse, hashStocke))
                         {
-                            medecin = new Medecin();
-                            medecin.Id = r.GetInt32("numMedecin");
-                            medecin.setNom(r.GetString("nom"));
-                            medecin.setPrenom(r.GetString("prenom"));
-                            medecin.setSpecialite(r.GetString("specialite"));
+                            return medecin;
                         }
+                        medecin = new Medecin();
+                        medecin.Id = r.GetInt32("numMedecin");
+                        medecin.setNom(r.GetString("nom"));
+                        medecin.setPrenom(r.GetString("prenom"));
+                        medecin.setSpecialite(r.GetString("specialite"));
+
+                        return medecin;
                     }
                 }
             }
 
             return medecin;
+        }
+
+        public void HasherMotsDePasseExistants()
+        {
+            string sqlSelect = "SELECT numMedecin, motDePasse FROM MEDECIN";
+
+            using (MySqlConnection cnx = DbConnexion.Ouvrir())
+            {
+                List<KeyValuePair<int, string>> medecins = new List<KeyValuePair<int, string>>();
+
+                using (MySqlCommand cmd = new MySqlCommand(sqlSelect, cnx))
+                using (MySqlDataReader r = cmd.ExecuteReader())
+                {
+                    while (r.Read())
+                    {
+                        medecins.Add(new KeyValuePair<int, string>(
+                            r.GetInt32("numMedecin"),
+                            r.GetString("motDePasse")));
+                    }
+                }
+
+                foreach (var m in medecins)
+                {
+                    if (m.Value.StartsWith("$2"))
+                        continue;
+
+                    string hash = BCrypt.Net.BCrypt.HashPassword(m.Value);
+                    string sqlUpdate = "UPDATE MEDECIN SET motDePasse = @hash WHERE numMedecin = @id";
+
+                    using (MySqlCommand cmd = new MySqlCommand(sqlUpdate, cnx))
+                    {
+                        cmd.Parameters.AddWithValue("@hash", hash);
+                        cmd.Parameters.AddWithValue("@id", m.Key);
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+            }
         }
     }
 }

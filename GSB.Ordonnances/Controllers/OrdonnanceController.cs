@@ -96,6 +96,36 @@ namespace GSB.Ordonnances.Controllers
 
             return lignes;
         }
+        public System.Data.DataTable ObtenirStatsPrescriptions(DateTime debut, DateTime fin)
+        {
+            System.Data.DataTable table = new System.Data.DataTable();
+            table.Columns.Add("Médicament", typeof(string));
+            table.Columns.Add("Nombre de prescriptions", typeof(int));
+
+            string sql = "SELECT m.nom, COUNT(*) AS nbPrescriptions " +
+                         "FROM CONTENIR c " +
+                         "JOIN ORDONNANCE o ON o.numOrdonnance = c.numOrdonnance " +
+                         "JOIN MEDICAMENT m ON m.codeMedicament = c.codeMedicament " +
+                         "WHERE o.dateEmission BETWEEN @debut AND @fin " +
+                         "GROUP BY m.codeMedicament, m.nom " +
+                         "ORDER BY nbPrescriptions DESC";
+
+            using (MySqlConnection cnx = DbConnexion.Ouvrir())
+            using (MySqlCommand cmd = new MySqlCommand(sql, cnx))
+            {
+                cmd.Parameters.AddWithValue("@debut", debut);
+                cmd.Parameters.AddWithValue("@fin", fin);
+
+                using (MySqlDataReader r = cmd.ExecuteReader())
+                {
+                    while (r.Read())
+                    {
+                        table.Rows.Add(r.GetString("nom"), r.GetInt32("nbPrescriptions"));
+                    }
+                }
+            }
+
+            return table;
+        }
     }
 }
-   

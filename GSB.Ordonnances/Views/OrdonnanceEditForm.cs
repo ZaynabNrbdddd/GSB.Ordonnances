@@ -94,6 +94,26 @@ namespace GSB.Ordonnances.Views
             _lignes.RemoveAt(dgvLignes.CurrentRow.Index);
         }
 
+        private void btnVoirMolecules_Click(object sender, EventArgs e)
+        {
+            if (dgvLignes.CurrentRow == null || dgvLignes.CurrentRow.Cells["Medicament"].Value == null)
+            {
+                MessageBox.Show("Veuillez sélectionner un médicament dans la grille.",
+                    "Information", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            int idMed = (int)dgvLignes.CurrentRow.Cells["Medicament"].Value;
+            Medicament med = _medicamentController.ObtenirTousLesMedicaments()
+                .Find(m => m.Id == idMed);
+
+            if (med != null)
+            {
+                MedicamentDetailForm detailForm = new MedicamentDetailForm(med);
+                detailForm.ShowDialog();
+            }
+        }
+
         private void btnEnregistrer_Click(object sender, EventArgs e)
         {
             if (cmbMedecin.SelectedIndex < 0)
