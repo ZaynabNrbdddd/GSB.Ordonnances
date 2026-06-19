@@ -51,17 +51,14 @@ namespace GSB.Ordonnances.Controllers
                     {
                         string hashStocke = r.GetString("motDePasse");
 
-                        if (!BCrypt.Net.BCrypt.Verify(motDePasse, hashStocke))
+                        if (BCrypt.Net.BCrypt.Verify(motDePasse, hashStocke))
                         {
-                            return medecin;
+                            medecin = new Medecin();
+                            medecin.Id = r.GetInt32("numMedecin");
+                            medecin.setNom(r.GetString("nom"));
+                            medecin.setPrenom(r.GetString("prenom"));
+                            medecin.setSpecialite(r.GetString("specialite"));
                         }
-                        medecin = new Medecin();
-                        medecin.Id = r.GetInt32("numMedecin");
-                        medecin.setNom(r.GetString("nom"));
-                        medecin.setPrenom(r.GetString("prenom"));
-                        medecin.setSpecialite(r.GetString("specialite"));
-
-                        return medecin;
                     }
                 }
             }
