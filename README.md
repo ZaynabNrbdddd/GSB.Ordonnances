@@ -6,7 +6,7 @@ Projet réalisé seule dans le cadre du BTS SIO, option SLAM : C# WinForms, base
 
 ![Liste des patients](docs/captures/02-liste-patients.png)
 
-> **Vidéo de démonstration :** *lien à ajouter*
+> **Vidéo de démonstration (2 min 15) :** voir le début de la partie [3. Mode d'emploi](#3-mode-demploi).
 
 | Je veux... | Aller à |
 | --- | --- |
@@ -103,6 +103,14 @@ Pour arrêter la base sans rien perdre : `docker compose stop`.
 
 ## 3. Mode d'emploi
 
+### La démonstration en vidéo
+
+[![Voir la démonstration](docs/video-apercu.png)](docs/GSB-Ordonnances-demo.mp4)
+
+*Cliquer sur l'image pour lancer la vidéo (2 min 15). Le détail de chaque écran est écrit juste en dessous.*
+
+### Écran par écran
+
 Chaque fenêtre de l'application, dans l'ordre où le médecin les rencontre.
 
 ```mermaid
@@ -121,13 +129,13 @@ flowchart LR
 
 *En jaune : les écrans ajoutés lors du BTS blanc.*
 
-### 3.1 Se connecter
+#### 3.1 Se connecter
 
 Saisir le **numéro RPPS** et le **mot de passe**, puis cliquer sur **Connexion**. Si un champ est vide ou si les identifiants sont faux, un message l'indique et l'accès est refusé.
 
 ![Connexion](docs/captures/01-connexion.png)
 
-### 3.2 Retrouver un patient
+#### 3.2 Retrouver un patient
 
 L'écran principal liste les patients (numéro, nom, prénom, date de naissance, numéro de sécurité sociale), triés par nom.
 
@@ -135,7 +143,7 @@ On peut **chercher par nom** dans le champ « Rechercher », **filtrer par aller
 
 ![Filtre par allergie](docs/captures/03-recherche-allergie.png)
 
-### 3.3 Créer, modifier ou supprimer un patient
+#### 3.3 Créer, modifier ou supprimer un patient
 
 **Nouveau Patient** ouvre un formulaire vide, **Modifier** ouvre celui du patient sélectionné. L'enregistrement est refusé si le nom est vide ou si le numéro de sécurité sociale ne fait pas exactement 13 caractères.
 
@@ -145,7 +153,7 @@ On peut **chercher par nom** dans le champ « Rechercher », **filtrer par aller
 
 ![Suppression refusée](docs/captures/10-suppression-refusee.png)
 
-### 3.4 Consulter la fiche d'un patient
+#### 3.4 Consulter la fiche d'un patient
 
 Un **double clic** sur un patient ouvre sa fiche : informations personnelles avec l'**âge calculé**, **allergies**, et **historique de ses ordonnances** (date, médecin, spécialité).
 
@@ -155,7 +163,7 @@ Un double clic sur une ordonnance de l'historique ouvre le détail : la liste de
 
 ![Ordonnances du patient](docs/captures/06-ordonnances-patient.png)
 
-### 3.5 Rédiger une ordonnance
+#### 3.5 Rédiger une ordonnance
 
 1. Cliquer sur **Nouvelle Ordonnance**.
 2. Choisir le **médecin** et le **patient**.
@@ -168,19 +176,19 @@ L'ordonnance est refusée s'il manque le médecin, le patient ou au moins une li
 
 ![Ordonnance enregistrée](docs/captures/11-ordonnance-enregistree.png)
 
-### 3.6 Voir la composition d'un médicament
+#### 3.6 Voir la composition d'un médicament
 
 Dans la nouvelle ordonnance, sélectionner une ligne puis cliquer sur **Voir molécules** : la fenêtre affiche le nom, le dosage et les **molécules actives** du médicament.
 
 ![Molécules d'un médicament](docs/captures/08-molecules.png)
 
-### 3.7 Consulter le tableau de bord
+#### 3.7 Consulter le tableau de bord
 
 **Tableau de bord** affiche les médicaments les plus prescrits entre deux dates, du plus prescrit au moins prescrit. Par défaut, la période couvre le dernier mois : choisir les dates, puis cliquer sur **Rechercher**.
 
 ![Tableau de bord](docs/captures/09-tableau-de-bord.png)
 
-### Scénario de démonstration (5 minutes)
+#### Scénario de démonstration (5 minutes)
 
 1. Se connecter avec le RPPS `10101010101` et le mot de passe `secret`.
 2. Filtrer sur l'allergie « Pénicilline » et cliquer sur **Rechercher** : Marie DUPONT et Emma PETIT apparaissent.
@@ -226,7 +234,7 @@ GSB.Ordonnances/
 ├── database/
 │   ├── docker-compose.yml         MySQL 8 + phpMyAdmin
 │   └── gsb_ordonnances.sql        tables + jeu de test
-├── docs/captures/                 captures d'écran de ce README
+├── docs/                          vidéo de démonstration et captures d'écran
 └── GSB.Ordonnances/
     ├── Program.cs                 démarrage : migration BCrypt, connexion, écran principal
     ├── DataAccess/DbConnexion.cs  connexion MySQL centralisée
