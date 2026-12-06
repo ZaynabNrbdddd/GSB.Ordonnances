@@ -649,3 +649,12 @@ Ce pattern est utilisé dans `OrdonnanceController.EnregistrerOrdonnance()` pour
    - Utiliser un numéro RPPS et mot de passe d'un médecin existant en base
    - Au premier lancement, les mots de passe en clair sont automatiquement hashés
 
+---
+
+## Auteurs
+
+- **Zaynab Nour Ebad**
+
+---
+
+*Projet réalisé dans le cadre du BTS SIO — Option SLAM*
