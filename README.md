@@ -371,13 +371,3 @@ ORDER BY nbPrescriptions DESC
 | Ordonnance à moitié enregistrée | **Transaction** : soit l'ordonnance et toutes ses lignes sont enregistrées, soit rien |
 | Perte de l'historique médical | Clés étrangères `ON DELETE RESTRICT` : un patient ou un médecin qui a des ordonnances ne peut pas être supprimé |
 | Données incohérentes | Contrôles de saisie (nom obligatoire, n° de sécurité sociale de 13 caractères, ordonnance complète) et contraintes `UNIQUE` en base |
-
-## 7. Limites connues et pistes d'amélioration
-
-| Limite actuelle | Amélioration envisagée |
-| --- | --- |
-| Les identifiants de connexion à la base sont écrits dans `DbConnexion.cs` | Les déplacer dans `App.config` |
-| Le médecin prescripteur se choisit dans une liste, même après connexion | Pré-remplir avec le médecin connecté |
-| Le tableau de bord ne compte pas les ordonnances du jour de fin (la date de fin est prise à minuit) | Passer la fin de journée à la requête |
-| Les molécules s'ajoutent uniquement en SQL | Un écran de gestion des médicaments et molécules |
-| Pas de vérification des allergies au moment de prescrire | Alerter si un médicament contient une molécule à laquelle le patient est allergique |
