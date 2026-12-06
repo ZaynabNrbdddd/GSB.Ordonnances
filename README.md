@@ -1,660 +1,383 @@
-# GSB.Ordonnances
+# GSB Ordonnances
 
-**Application de gestion des ordonnances médicales** pour le laboratoire pharmaceutique GSB (Galaxy Swiss Bourdin).
+Application de bureau qui permet à un médecin de **gérer ses patients** et de **rédiger des ordonnances**, pour le laboratoire Galaxy Swiss Bourdin (GSB).
 
-Application Windows Forms développée en C# (.NET Framework 4.7.2) avec une base de données MySQL, suivant l'architecture MVC.
+Projet réalisé seule dans le cadre du BTS SIO, option SLAM : C# WinForms, base MySQL lancée avec Docker, architecture MVC.
 
----
+![Liste des patients](docs/captures/02-liste-patients.png)
 
-## Table des matières
+> **Vidéo de démonstration :** *lien à ajouter*
 
-1. [Présentation générale](#1-présentation-générale)
-2. [L'architecture MVC en détail](#2-larchitecture-mvc-en-détail)
-3. [Arborescence du projet](#3-arborescence-du-projet)
-4. [La couche d'accès aux données (`DataAccess/`)](#4-la-couche-daccès-aux-données-dataaccess)
-5. [Les modèles (`Models/`)](#5-les-modèles-models)
-6. [Les contrôleurs (`Controllers/`)](#6-les-contrôleurs-controllers)
-7. [Les vues (`Views/`)](#7-les-vues-views)
-8. [Les fichiers racine (`Program.cs`)](#8-les-fichiers-racine-programcs)
-9. [Sécurité](#9-sécurité)
-10. [Les trois patterns d'accès aux données à retenir](#10-les-trois-patterns-daccès-aux-données-à-retenir)
-11. [La base de données](#11-la-base-de-données)
-12. [Les missions implémentées](#12-les-missions-implémentées)
-13. [Prérequis et installation](#13-prérequis-et-installation)
+| Je veux... | Aller à |
+| --- | --- |
+| Comprendre ce que fait l'application | [1. L'application en bref](#1-lapplication-en-bref) |
+| La lancer sur mon poste | [2. Installer et lancer](#2-installer-et-lancer) |
+| Savoir m'en servir | [3. Mode d'emploi](#3-mode-demploi) |
+| Comprendre comment elle est construite | [4. Comment elle est construite](#4-comment-elle-est-construite) |
+| Voir les évolutions du BTS blanc | [5. Évolutions réalisées](#5-évolutions-réalisées) |
 
 ---
 
-## 1. Présentation générale
+## 1. L'application en bref
 
-GSB.Ordonnances est une application de bureau permettant aux **médecins** du laboratoire GSB de :
-
-- **S'authentifier** de manière sécurisée (identifiant RPPS + mot de passe hashé BCrypt)
-- **Gérer les patients** : consultation, création, modification, suppression
-- **Rechercher des patients** par nom et/ou par allergie
-- **Créer des ordonnances** avec plusieurs lignes de prescription (médicament, posologie, durée)
-- **Consulter l'historique** des ordonnances d'un patient
-- **Visualiser la composition** des médicaments (molécules actives)
-- **Analyser les statistiques** de prescription via un tableau de bord
-
-### Stack technique
+| Besoin du médecin | Ce que fait l'application |
+| --- | --- |
+| Accès réservé | Connexion avec le **numéro RPPS** (identifiant national des professionnels de santé) et un mot de passe protégé par **BCrypt** |
+| Retrouver un patient | Liste des patients, **recherche par nom** et **filtre par allergie** |
+| Tenir les dossiers à jour | Créer, modifier et supprimer un patient |
+| Connaître le patient | Fiche avec **âge calculé**, **allergies** et **historique des ordonnances** |
+| Prescrire | Ordonnance de **plusieurs médicaments**, chacun avec sa posologie et sa durée |
+| Vérifier un médicament | **Molécules actives** qui composent chaque médicament |
+| Suivre les prescriptions | **Tableau de bord** des médicaments les plus prescrits sur une période |
 
 | Composant | Technologie |
-|-----------|-------------|
-| Langage | C# (.NET Framework 4.7.2) |
-| Interface | Windows Forms (WinForms) |
-| Base de données | MySQL 8.x |
-| Connecteur BDD | MySql.Data 9.7.0 |
-| Hashage mots de passe | BCrypt.Net-Next 4.2.0 |
-| IDE | Visual Studio 2022 |
+| --- | --- |
+| Langage et interface | C# (.NET Framework 4.7.2), Windows Forms |
+| Base de données | MySQL 8 dans un conteneur Docker, administrée avec phpMyAdmin |
+| Bibliothèques (NuGet) | MySql.Data 9.7.0, BCrypt.Net-Next 4.2.0 |
+| Outils | Visual Studio 2022, Docker Desktop, Git et GitHub |
 
 ---
 
-## 2. L'architecture MVC en détail
+## 2. Installer et lancer
 
-L'application suit le pattern **Modèle-Vue-Contrôleur** pour séparer les responsabilités :
+### Ce qu'il faut sur le poste
 
-```
-┌─────────────────────────────────────────────────────────┐
-│                      Program.cs                         │
-│              (Point d'entrée de l'application)          │
-└──────────────────────┬──────────────────────────────────┘
-                       │
-        ┌──────────────┼──────────────────┐
-        ▼              ▼                  ▼
-  ┌──────────┐   ┌──────────────┐   ┌──────────────┐
-  │  Views/  │◄──│ Controllers/ │──►│   Models/    │
-  │ (IHM)   │   │  (Logique    │   │  (Données)   │
-  │ WinForms │   │   métier)    │   │  Classes C#  │
-  └──────────┘   └──────┬───────┘   └──────────────┘
-                        │
-                  ┌─────▼──────┐
-                  │ DataAccess/│
-                  │(Connexion  │
-                  │   MySQL)   │
-                  └────────────┘
+Windows 10 ou 11, **Docker Desktop** et **Visual Studio 2022** avec la charge de travail « Développement .NET Desktop ».
+
+### Les 4 étapes
+
+**1. Récupérer le projet**
+
+```bash
+git clone https://github.com/ZaynabNrbdddd/GSB.Ordonnances.git
+cd GSB.Ordonnances
 ```
 
-- **Models/** : classes C# représentant les entités métier (Patient, Medecin, Ordonnance…)
-- **Views/** : formulaires WinForms pour l'interface utilisateur
-- **Controllers/** : logique métier et requêtes SQL (requêtes paramétrées)
-- **DataAccess/** : couche de connexion à la base de données
+**2. Démarrer la base de données**
+
+Docker Desktop doit être ouvert (indication « Engine running »). Puis, depuis le dossier `database` :
+
+```bash
+cd database
+docker compose up -d
+```
+
+Au premier lancement, MySQL crée la base `gsb_ordonnances`, ses 9 tables et le jeu de test à partir de `gsb_ordonnances.sql`. Cela prend environ 30 secondes. La commande `docker ps` doit montrer deux conteneurs :
+
+| Conteneur | Adresse | Rôle |
+| --- | --- | --- |
+| `gsb-mysql` | `localhost:3306` | La base de données |
+| `gsb-phpmyadmin` | <http://localhost:8080> | Consulter les tables dans le navigateur (utilisateur `gsb`, mot de passe `gsbpass`) |
+
+**3. Lancer l'application**
+
+Ouvrir `GSB.Ordonnances.sln` dans Visual Studio, puis appuyer sur **F5**. Les paquets NuGet se restaurent automatiquement.
+
+**4. Se connecter avec un compte de test**
+
+| Médecin | Spécialité | N° RPPS | Mot de passe |
+| --- | --- | --- | --- |
+| Paul DURAND | Généraliste | `10101010101` | `secret` |
+| Claire MARTIN | Cardiologue | `20202020202` | `secret` |
+
+Le jeu de test contient aussi 6 patients (dont Marie DUPONT et Emma PETIT, allergiques à la pénicilline), 4 médicaments, 4 molécules, 3 allergies et 2 ordonnances.
+
+> Dans le script SQL, les mots de passe sont écrits en clair. Au premier démarrage, l'application les remplace automatiquement par leur empreinte BCrypt (voir [5.1](#51-sécurisation-des-mots-de-passe)).
+
+<details>
+<summary><b>Si quelque chose ne marche pas</b></summary>
+
+| Ce que je vois | Cause | Solution |
+| --- | --- | --- |
+| `docker` n'est pas reconnu, ou « cannot connect to the Docker daemon » | Docker Desktop n'est pas lancé | Ouvrir Docker Desktop et attendre « Engine running » |
+| « no configuration file provided » | La commande n'est pas lancée depuis le dossier `database` | `cd database` puis relancer |
+| L'application affiche une erreur de connexion MySQL | La base n'est pas encore prête | Attendre 30 secondes, vérifier avec `docker ps`, relancer F5 |
+| « port 3306 is already allocated » | Un autre MySQL tourne déjà (WAMP, XAMPP...) | Arrêter cet autre MySQL, puis `docker compose up -d` |
+| Je veux repartir d'une base propre | Les données sont gardées dans un volume Docker | `docker compose down -v` puis `docker compose up -d` (efface toutes les données) |
+
+Pour arrêter la base sans rien perdre : `docker compose stop`.
+</details>
 
 ---
 
-## 3. Arborescence du projet
+## 3. Mode d'emploi
+
+Chaque fenêtre de l'application, dans l'ordre où le médecin les rencontre.
+
+```mermaid
+flowchart LR
+    L[Connexion] --> P[Liste des patients]
+    P -- double clic --> D[Fiche patient]
+    D -- double clic sur une ordonnance --> O[Ordonnances du patient]
+    P -- Nouveau Patient / Modifier --> E[Formulaire patient]
+    P -- Nouvelle Ordonnance --> N[Nouvelle ordonnance]
+    N -- Voir molécules --> M[Détail du médicament]
+    P -- Tableau de bord --> T[Tableau de bord]
+
+    classDef ajout fill:#FBF1D6,stroke:#C9A227
+    class M,T ajout
+```
+
+*En jaune : les écrans ajoutés lors du BTS blanc.*
+
+### 3.1 Se connecter
+
+Saisir le **numéro RPPS** et le **mot de passe**, puis cliquer sur **Connexion**. Si un champ est vide ou si les identifiants sont faux, un message l'indique et l'accès est refusé.
+
+![Connexion](docs/captures/01-connexion.png)
+
+### 3.2 Retrouver un patient
+
+L'écran principal liste les patients (numéro, nom, prénom, date de naissance, numéro de sécurité sociale), triés par nom.
+
+On peut **chercher par nom** dans le champ « Rechercher », **filtrer par allergie** dans la liste déroulante, ou combiner les deux. **Réinitialiser** réaffiche tous les patients.
+
+![Filtre par allergie](docs/captures/03-recherche-allergie.png)
+
+### 3.3 Créer, modifier ou supprimer un patient
+
+**Nouveau Patient** ouvre un formulaire vide, **Modifier** ouvre celui du patient sélectionné. L'enregistrement est refusé si le nom est vide ou si le numéro de sécurité sociale ne fait pas exactement 13 caractères.
+
+![Nouveau patient](docs/captures/04-nouveau-patient.png)
+
+**Supprimer** demande une confirmation. Si le patient a déjà des ordonnances, la suppression est refusée pour ne pas perdre son historique médical, avec un message clair.
+
+![Suppression refusée](docs/captures/10-suppression-refusee.png)
+
+### 3.4 Consulter la fiche d'un patient
+
+Un **double clic** sur un patient ouvre sa fiche : informations personnelles avec l'**âge calculé**, **allergies**, et **historique de ses ordonnances** (date, médecin, spécialité).
+
+![Fiche patient](docs/captures/05-fiche-patient.png)
+
+Un double clic sur une ordonnance de l'historique ouvre le détail : la liste des ordonnances en haut, le contenu de celle qui est sélectionnée en bas (posologie, durée, médicament et dosage).
+
+![Ordonnances du patient](docs/captures/06-ordonnances-patient.png)
+
+### 3.5 Rédiger une ordonnance
+
+1. Cliquer sur **Nouvelle Ordonnance**.
+2. Choisir le **médecin** et le **patient**.
+3. Cliquer sur **Ajouter** pour chaque médicament, puis remplir la ligne : médicament, posologie, durée en jours. **Supprimer** retire la ligne sélectionnée.
+4. Cliquer sur **Enregistrer**.
+
+L'ordonnance est refusée s'il manque le médecin, le patient ou au moins une ligne remplie. L'ordonnance et toutes ses lignes sont enregistrées **en une seule fois** : si une erreur survient, rien n'est enregistré.
+
+![Nouvelle ordonnance](docs/captures/07-nouvelle-ordonnance.png)
+
+![Ordonnance enregistrée](docs/captures/11-ordonnance-enregistree.png)
+
+### 3.6 Voir la composition d'un médicament
+
+Dans la nouvelle ordonnance, sélectionner une ligne puis cliquer sur **Voir molécules** : la fenêtre affiche le nom, le dosage et les **molécules actives** du médicament.
+
+![Molécules d'un médicament](docs/captures/08-molecules.png)
+
+### 3.7 Consulter le tableau de bord
+
+**Tableau de bord** affiche les médicaments les plus prescrits entre deux dates, du plus prescrit au moins prescrit. Par défaut, la période couvre le dernier mois : choisir les dates, puis cliquer sur **Rechercher**.
+
+![Tableau de bord](docs/captures/09-tableau-de-bord.png)
+
+### Scénario de démonstration (5 minutes)
+
+1. Se connecter avec le RPPS `10101010101` et le mot de passe `secret`.
+2. Filtrer sur l'allergie « Pénicilline » et cliquer sur **Rechercher** : Marie DUPONT et Emma PETIT apparaissent.
+3. Double-cliquer sur Marie DUPONT, puis sur son ordonnance : Doliprane et Amoxicilline.
+4. Essayer de supprimer Marie DUPONT : c'est refusé, elle a une ordonnance.
+5. Créer une ordonnance pour Jean LEROY avec l'Augmentin, puis **Voir molécules** : amoxicilline et acide clavulanique.
+6. Ouvrir le tableau de bord, mettre la date de début au 01/05/2026 et la date de fin au lendemain, puis **Rechercher** : le Doliprane arrive en tête.
+
+---
+
+## 4. Comment elle est construite
+
+### 4.1 Architecture MVC
+
+Le code est séparé en couches : chaque couche a un seul rôle et ne parle qu'à sa voisine.
+
+```mermaid
+flowchart LR
+    V["<b>Vues</b><br/>formulaires WinForms<br/>(ce que voit le médecin)"]
+    C["<b>Contrôleurs</b><br/>requêtes SQL<br/>et règles métier"]
+    M["<b>Modèles</b><br/>Patient, Medecin,<br/>Ordonnance..."]
+    D["<b>DataAccess</b><br/>DbConnexion"]
+    B[("MySQL<br/>(Docker)")]
+    V -- appelle --> C
+    C -- renvoie des --> M
+    M -. affichés par .-> V
+    C --> D --> B
+```
+
+| Couche | Rôle | Exemple |
+| --- | --- | --- |
+| **Vue** | Afficher les données et réagir aux clics. Aucune requête SQL. | `PatientListForm` appelle `RechercherParNomEtAllergie()` au clic sur Rechercher |
+| **Contrôleur** | Exécuter les requêtes et transformer les résultats en objets | `PatientController` lit la table PATIENT et renvoie une `List<Patient>` |
+| **Modèle** | Représenter une donnée métier | `Patient` hérite de `Personne`, qui calcule l'âge avec `CalculerAge()` |
+| **DataAccess** | Centraliser la connexion à la base | `DbConnexion.Ouvrir()` renvoie une connexion ouverte |
+
+<details>
+<summary><b>Organisation des dossiers</b></summary>
 
 ```
 GSB.Ordonnances/
-├── GSB.Ordonnances.sln                  # Solution Visual Studio
-├── README.md
-├── scripts/
-│   ├── mission1_molecules.sql           # Script SQL : tables MOLECULE et COMPOSER
-│   └── mission3_hashage_mdp.sql         # Documentation du hashage BCrypt
-│
-└── GSB.Ordonnances/                     # Projet principal
-    ├── Program.cs                       # Point d'entrée
-    ├── App.config                       # Configuration de l'application
-    ├── GSB.Ordonnances.csproj           # Fichier projet
-    ├── packages.config                  # Dépendances NuGet
-    │
-    ├── DataAccess/
-    │   └── DbConnexion.cs               # Classe statique de connexion MySQL
-    │
-    ├── Models/
-    │   ├── Personne.cs                  # Classe abstraite (base Patient/Medecin)
-    │   ├── Patient.cs                   # Patient avec allergies
-    │   ├── Medecin.cs                   # Médecin avec RPPS et spécialité
-    │   ├── Medicament.cs                # Médicament avec dosage
-    │   ├── Molecule.cs                  # Molécule active
-    │   ├── Allergie.cs                  # Allergie
-    │   ├── Ordonnance.cs                # Ordonnance avec lignes
-    │   ├── LignePrescription.cs         # Ligne de prescription
-    │   └── OrdonnanceResume.cs          # DTO pour l'affichage historique
-    │
-    ├── Controllers/
-    │   ├── MedecinController.cs         # Authentification + gestion médecins
-    │   ├── PatientController.cs         # CRUD patients + recherche
-    │   ├── OrdonnanceController.cs      # Enregistrement + statistiques
-    │   ├── MedicamentController.cs      # Liste médicaments + molécules
-    │   └── AllergieController.cs        # Liste des allergies
-    │
-    └── Views/
-        ├── LoginForm.cs                 # Écran de connexion
-        ├── PatientListForm.cs           # Liste des patients (écran principal)
-        ├── PatientDetailForm.cs         # Fiche détaillée d'un patient
-        ├── PatientEditForm.cs           # Création/modification patient
-        ├── OrdonnanceEditForm.cs        # Création d'ordonnance
-        ├── OrdonnanceListForm.cs        # Historique ordonnances d'un patient
-        ├── MedicamentDetailForm.cs      # Détail composition d'un médicament
-        └── TableauBordForm.cs           # Tableau de bord statistiques
+├── GSB.Ordonnances.sln            solution Visual Studio
+├── database/
+│   ├── docker-compose.yml         MySQL 8 + phpMyAdmin
+│   └── gsb_ordonnances.sql        tables + jeu de test
+├── docs/captures/                 captures d'écran de ce README
+└── GSB.Ordonnances/
+    ├── Program.cs                 démarrage : migration BCrypt, connexion, écran principal
+    ├── DataAccess/DbConnexion.cs  connexion MySQL centralisée
+    ├── Models/                    Personne (abstraite), Patient, Medecin, Medicament,
+    │                              Molecule, Allergie, Ordonnance, LignePrescription,
+    │                              OrdonnanceResume
+    ├── Controllers/               Medecin, Patient, Ordonnance, Medicament, Allergie
+    └── Views/                     LoginForm, PatientListForm, PatientEditForm,
+                                   PatientDetailForm, OrdonnanceEditForm,
+                                   OrdonnanceListForm, MedicamentDetailForm,
+                                   TableauBordForm
+```
+</details>
+
+### 4.2 Base de données
+
+La base vient d'un MCD Merise traduit en MLD. Elle compte 9 tables : 7 d'origine, plus MOLECULE et COMPOSER ajoutées au BTS blanc.
+
+```mermaid
+erDiagram
+    MEDECIN ||--o{ ORDONNANCE : "rédige"
+    PATIENT ||--o{ ORDONNANCE : "reçoit"
+    ORDONNANCE ||--|{ CONTENIR : "contient"
+    MEDICAMENT ||--o{ CONTENIR : "est prescrit dans"
+    PATIENT ||--o{ ETRE_ALLERGIQUE : "a"
+    ALLERGIE ||--o{ ETRE_ALLERGIQUE : "concerne"
+    MEDICAMENT ||--o{ COMPOSER : "est composé de"
+    MOLECULE ||--o{ COMPOSER : "entre dans"
+
+    MEDECIN { int numMedecin PK
+              char numeroRPPS
+              string nom
+              string prenom
+              string specialite
+              string motDePasse "empreinte BCrypt" }
+    PATIENT { int numPatient PK
+              string nom
+              string prenom
+              date dateNaissance
+              char numeroSecu }
+    ORDONNANCE { int numOrdonnance PK
+                 datetime dateEmission
+                 int numMedecin FK
+                 int numPatient FK }
+    CONTENIR { int numOrdonnance PK, FK
+               int codeMedicament PK, FK
+               string posologie
+               int dureeJours }
+    MEDICAMENT { int codeMedicament PK
+                 string nom
+                 string dosage }
+    ALLERGIE { int codeAllergie PK
+               string libelle }
+    ETRE_ALLERGIQUE { int numPatient PK, FK
+                      int codeAllergie PK, FK }
+    MOLECULE { int codeMolecule PK
+               string nom }
+    COMPOSER { int codeMedicament PK, FK
+               int codeMolecule PK, FK }
+```
+
+Trois tables d'association gèrent les liens « plusieurs à plusieurs » : **CONTENIR** (une ordonnance contient plusieurs médicaments, avec posologie et durée), **ETRE_ALLERGIQUE** et **COMPOSER**.
+
+### 4.3 Exemple : ce qui se passe quand on enregistre une ordonnance
+
+```mermaid
+sequenceDiagram
+    actor M as Médecin
+    participant V as OrdonnanceEditForm
+    participant C as OrdonnanceController
+    participant DB as MySQL
+
+    M->>V: clique sur Enregistrer
+    V->>V: vérifie médecin, patient et lignes
+    V->>C: EnregistrerOrdonnance(médecin, patient, lignes)
+    C->>DB: BEGIN TRANSACTION
+    C->>DB: INSERT INTO ORDONNANCE
+    loop pour chaque ligne
+        C->>DB: INSERT INTO CONTENIR
+    end
+    alt tout s'est bien passé
+        C->>DB: COMMIT
+        V-->>M: « Ordonnance enregistrée avec succès »
+    else une erreur survient
+        C->>DB: ROLLBACK
+        V-->>M: message d'erreur, rien n'est enregistré
+    end
 ```
 
 ---
 
-## 4. La couche d'accès aux données (`DataAccess/`)
+## 5. Évolutions réalisées
 
-### `DbConnexion.cs`
+Lors du BTS blanc, j'ai fait évoluer l'application existante en réalisant trois missions.
 
-Classe **statique** qui centralise la connexion à MySQL. Elle expose une unique méthode `Ouvrir()` qui retourne une connexion ouverte :
+### 5.1 Sécurisation des mots de passe
 
-```csharp
-public static class DbConnexion
-{
-    private const string CHAINE_CONNEXION =
-        "Server=localhost;Port=3306;Database=gsb_ordonnances;Uid=gsb;Pwd=gsbpass;";
+**Avant :** les mots de passe étaient stockés en clair et comparés tels quels.
+**Après :** seule leur **empreinte BCrypt** est stockée.
 
-    public static MySqlConnection Ouvrir()
-    {
-        MySqlConnection cnx = new MySqlConnection(CHAINE_CONNEXION);
-        cnx.Open();
-        return cnx;
-    }
-}
+```mermaid
+sequenceDiagram
+    actor M as Médecin
+    participant A as Application
+    participant DB as MySQL
+    Note over A,DB: Au démarrage : HasherMotsDePasseExistants()<br/>remplace chaque mot de passe en clair par son empreinte
+    M->>A: RPPS + mot de passe
+    A->>DB: SELECT ... WHERE numeroRPPS = @rpps
+    DB-->>A: empreinte stockée
+    A->>A: BCrypt.Verify(mot de passe saisi, empreinte)
+    A-->>M: accès accordé ou refusé
 ```
 
-**Pattern d'utilisation** dans les contrôleurs :
+Chaque empreinte contient un **sel aléatoire** : deux médecins avec le même mot de passe n'ont jamais la même empreinte, et on ne peut pas retrouver le mot de passe à partir de la base.
 
-```csharp
-using (MySqlConnection cnx = DbConnexion.Ouvrir())
-using (MySqlCommand cmd = new MySqlCommand(sql, cnx))
-{
-    cmd.Parameters.AddWithValue("@param", valeur);
-    // Exécution de la requête
-}
-```
+### 5.2 Composition des médicaments en molécules
 
-Les blocs `using` garantissent la **fermeture automatique** de la connexion, même en cas d'erreur.
+Tables `MOLECULE` et `COMPOSER`, classe `Molecule`, méthode `MedicamentController.ObtenirMoleculesParMedicament()` (jointure entre les trois tables), et fenêtre `MedicamentDetailForm` ouverte par le bouton **Voir molécules**.
 
----
+### 5.3 Tableau de bord des prescriptions
 
-## 5. Les modèles (`Models/`)
+Fenêtre `TableauBordForm` avec une période au choix, et méthode `OrdonnanceController.ObtenirStatsPrescriptions()` :
 
-### Hiérarchie d'héritage
-
-```
-Personne (abstraite)
-├── Patient
-└── Medecin
-```
-
-### `Personne` — Classe abstraite de base
-
-| Attribut | Type | Description |
-|----------|------|-------------|
-| `nom` | string | Nom de famille |
-| `prenom` | string | Prénom |
-| `dateNaissance` | DateTime | Date de naissance |
-
-**Méthodes clés :**
-- `CalculerAge()` → calcule l'âge à partir de la date de naissance
-- `Presentation()` → méthode virtuelle retournant un affichage formaté
-- Propriétés `NomComplet` → retourne `"prénom NOM"`
-
-### `Patient`
-
-Hérite de `Personne`. Ajoute :
-
-| Attribut | Type | Description |
-|----------|------|-------------|
-| `numeroSecu` | string | N° de sécurité sociale (13 caractères) |
-| `Allergies` | List\<string\> | Liste des allergies du patient |
-
-**Méthode notable :** `EstMajeur()` → retourne `true` si le patient a ≥ 18 ans.
-
-### `Medecin`
-
-Hérite de `Personne`. Ajoute :
-
-| Attribut | Type | Description |
-|----------|------|-------------|
-| `numeroRPPS` | string | N° d'inscription au répertoire RPPS |
-| `specialite` | string | Spécialité médicale |
-| `motDePasse` | string | Mot de passe hashé (BCrypt) |
-
-### `Medicament`
-
-| Attribut | Type | Description |
-|----------|------|-------------|
-| `Id` | int | Code du médicament |
-| `nom` | string | Nom commercial |
-| `dosage` | string | Dosage (ex: "500mg") |
-| `molecules` | List\<Molecule\> | Molécules actives composant le médicament |
-
-### `Molecule`
-
-| Attribut | Type | Description |
-|----------|------|-------------|
-| `Id` | int | Code de la molécule |
-| `nom` | string | Nom de la molécule (ex: "Paracétamol") |
-
-### `Allergie`
-
-| Attribut | Type | Description |
-|----------|------|-------------|
-| `Id` | int | Code de l'allergie |
-| `libelle` | string | Libellé de l'allergie |
-
-### `Ordonnance`
-
-| Attribut | Type | Description |
-|----------|------|-------------|
-| `Id` | int | N° d'ordonnance |
-| `prescripteur` | Medecin | Médecin prescripteur |
-| `patient` | Patient | Patient concerné |
-| `lignes` | List\<LignePrescription\> | Lignes de prescription |
-| `dateEmission` | DateTime | Date d'émission |
-
-### `LignePrescription`
-
-| Attribut | Type | Description |
-|----------|------|-------------|
-| `medicament` | Medicament | Médicament prescrit |
-| `posologie` | string | Instructions de dosage |
-| `dureeJours` | int | Durée du traitement en jours |
-
-### `OrdonnanceResume` (DTO)
-
-Objet allégé utilisé uniquement pour l'**affichage** de l'historique dans les `DataGridView` :
-
-| Attribut | Type | Description |
-|----------|------|-------------|
-| `Id` | int | N° d'ordonnance |
-| `DateEmission` | DateTime | Date d'émission |
-| `MedecinNom` | string | Nom du médecin |
-| `MedecinSpecialite` | string | Spécialité du médecin |
-
----
-
-## 6. Les contrôleurs (`Controllers/`)
-
-### `MedecinController`
-
-| Méthode | Retour | Description |
-|---------|--------|-------------|
-| `ObtenirTousLesMedecins()` | `List<Medecin>` | Récupère tous les médecins, triés par nom |
-| `Authentifier(rpps, mdp)` | `Medecin` ou `null` | Authentification par RPPS + vérification BCrypt |
-| `HasherMotsDePasseExistants()` | `void` | Migration : convertit les mots de passe en clair vers BCrypt |
-
-### `PatientController`
-
-| Méthode | Retour | Description |
-|---------|--------|-------------|
-| `ObtenirTousLesPatients()` | `List<Patient>` | Liste de tous les patients |
-| `RechercherParNom(motCle)` | `List<Patient>` | Recherche par nom/prénom (LIKE) |
-| `RechercherParNomEtAllergie(motCle, allergie)` | `List<Patient>` | Recherche combinée nom + allergie |
-| `ObtenirParId(id)` | `Patient` | Fiche patient avec allergies chargées |
-| `ObtenirHistorique(idPatient)` | `List<OrdonnanceResume>` | Historique des ordonnances |
-| `AjouterPatient(...)` | `void` | Insertion d'un nouveau patient |
-| `ModifierPatient(...)` | `void` | Mise à jour d'un patient existant |
-| `SupprimerPatient(id)` | `void` | Suppression (protégée par contrainte FK) |
-
-### `OrdonnanceController`
-
-| Méthode | Retour | Description |
-|---------|--------|-------------|
-| `EnregistrerOrdonnance(...)` | `void` | Sauvegarde transactionnelle (ORDONNANCE + lignes CONTENIR) |
-| `ObtenirLignes(idOrdonnance)` | `List<LignePrescription>` | Lignes de prescription avec détail médicament |
-| `ObtenirStatsPrescriptions(debut, fin)` | `DataTable` | Statistiques agrégées par médicament (GROUP BY + COUNT) |
-
-### `MedicamentController`
-
-| Méthode | Retour | Description |
-|---------|--------|-------------|
-| `ObtenirTousLesMedicaments()` | `List<Medicament>` | Liste de tous les médicaments |
-| `ObtenirMoleculesParMedicament(code)` | `List<Molecule>` | Molécules actives d'un médicament (JOIN sur COMPOSER) |
-
-### `AllergieController`
-
-| Méthode | Retour | Description |
-|---------|--------|-------------|
-| `ObtenirLibelles()` | `List<string>` | Liste des libellés d'allergies (pour les filtres) |
-
----
-
-## 7. Les vues (`Views/`)
-
-### Flux de navigation
-
-```
-LoginForm
-    │ (authentification réussie)
-    ▼
-PatientListForm (écran principal)
-    ├── [Double-clic patient] ──► PatientDetailForm
-    │                                 └── [Double-clic ordonnance] ──► OrdonnanceListForm
-    ├── [Nouveau Patient] ──────► PatientEditForm (mode création)
-    ├── [Modifier] ─────────────► PatientEditForm (mode modification)
-    ├── [Nouvelle Ordonnance] ──► OrdonnanceEditForm
-    │                                 └── [Voir molécules] ──► MedicamentDetailForm
-    └── [Tableau de bord] ──────► TableauBordForm
-```
-
-### Détail de chaque vue
-
-#### `LoginForm` — Écran de connexion
-- Saisie du **numéro RPPS** et du **mot de passe**
-- Validation des champs obligatoires
-- Appel à `MedecinController.Authentifier()` (vérification BCrypt)
-- En cas de succès : ouverture de l'écran principal
-
-#### `PatientListForm` — Écran principal
-- **DataGridView** affichant : N°, Nom, Prénom, Date de naissance, N° Sécu
-- **Zone de recherche** : champ texte + filtre par allergie (ComboBox)
-- **Boutons d'action** : Nouveau, Modifier, Supprimer, Nouvelle Ordonnance, Tableau de bord
-- Protection à la suppression : message explicite si le patient a des ordonnances (contrainte FK)
-
-#### `PatientDetailForm` — Fiche patient
-- Informations personnelles (nom, prénom, date de naissance, âge, n° sécu)
-- Liste des **allergies** du patient
-- **Historique des ordonnances** (DataGridView : date, médecin, spécialité)
-- Double-clic sur une ordonnance → affichage des lignes de prescription
-
-#### `PatientEditForm` — Création / Modification patient
-- Formulaire double usage (création ou modification selon le constructeur)
-- Champs : nom, prénom, date de naissance (dd/MM/yyyy), n° de sécurité sociale
-- **Validation** : nom non vide, n° sécu = 13 caractères exactement
-
-#### `OrdonnanceEditForm` — Création d'ordonnance
-- Sélection du **médecin** et du **patient** (ComboBox)
-- **Grille dynamique** de lignes de prescription :
-  - Colonne ComboBox : choix du médicament
-  - Colonne texte : posologie
-  - Colonne numérique : durée en jours
-- Boutons : Ajouter ligne, Supprimer ligne, Voir molécules
-- Sauvegarde **transactionnelle** (tout ou rien)
-
-#### `OrdonnanceListForm` — Historique d'un patient
-- Liste des ordonnances à gauche (date, médecin, spécialité)
-- **Détail dynamique** à droite : cliquer sur une ordonnance affiche ses lignes de prescription
-- Affichage : médicament (nom + dosage), posologie, durée
-
-#### `MedicamentDetailForm` — Composition d'un médicament
-- Nom et dosage du médicament
-- **Liste des molécules actives** (via la table d'association COMPOSER)
-- Formulaire créé programmatiquement (sans Designer)
-
-#### `TableauBordForm` — Tableau de bord statistiques
-- Sélection d'une **plage de dates** (DateTimePicker début/fin)
-- Affichage des **médicaments les plus prescrits** (nom + nombre de prescriptions)
-- Tri décroissant par nombre de prescriptions
-- Requête SQL avec `GROUP BY` et `COUNT(*)`
-
----
-
-## 8. Les fichiers racine (`Program.cs`)
-
-Point d'entrée de l'application. Le démarrage suit cette séquence :
-
-```
-1. Activation des styles visuels Windows
-2. Migration automatique des mots de passe (plaintext → BCrypt)
-3. Affichage du formulaire de connexion (LoginForm)
-4. Si authentification réussie → lancement de PatientListForm
-5. Sinon → fermeture de l'application
-```
-
-```csharp
-static void Main()
-{
-    Application.EnableVisualStyles();
-    Application.SetCompatibleTextRenderingDefault(false);
-
-    // Migration des mots de passe non hashés
-    new MedecinController().HasherMotsDePasseExistants();
-
-    LoginForm login = new LoginForm();
-    if (login.ShowDialog() == DialogResult.OK)
-    {
-        Application.Run(new PatientListForm());
-    }
-}
+```sql
+SELECT m.nom, COUNT(*) AS nbPrescriptions
+FROM CONTENIR c
+JOIN ORDONNANCE o ON o.numOrdonnance = c.numOrdonnance
+JOIN MEDICAMENT m ON m.codeMedicament = c.codeMedicament
+WHERE o.dateEmission BETWEEN @debut AND @fin
+GROUP BY m.codeMedicament, m.nom
+ORDER BY nbPrescriptions DESC
 ```
 
 ---
 
-## 9. Sécurité
+## 6. Sécurité et fiabilité
 
-### Hashage des mots de passe avec BCrypt
+| Risque | Ce qui est en place |
+| --- | --- |
+| Injection SQL (OWASP A03) | Toutes les requêtes qui utilisent une saisie sont **paramétrées** (`@rpps`, `@nom`...), jamais construites par concaténation |
+| Vol des mots de passe (OWASP A02) | Empreintes **BCrypt** avec sel, aucun mot de passe en clair en base |
+| Ordonnance à moitié enregistrée | **Transaction** : soit l'ordonnance et toutes ses lignes sont enregistrées, soit rien |
+| Perte de l'historique médical | Clés étrangères `ON DELETE RESTRICT` : un patient ou un médecin qui a des ordonnances ne peut pas être supprimé |
+| Données incohérentes | Contrôles de saisie (nom obligatoire, n° de sécurité sociale de 13 caractères, ordonnance complète) et contraintes `UNIQUE` en base |
 
-**Problème résolu :** les mots de passe étaient stockés en clair dans la table `MEDECIN`.
+## 7. Limites connues et pistes d'amélioration
 
-**Solution implémentée :**
-
-| Aspect | Détail |
-|--------|--------|
-| Bibliothèque | BCrypt.Net-Next 4.2.0 |
-| Algorithme | Blowfish adaptatif avec sel automatique |
-| Format du hash | `$2a$11$xxxxx...` (60 caractères) |
-| Facteur de coût | 11 (2048 itérations) |
-
-**Fonctionnement :**
-
-```
-AVANT (vulnérable) :     motDePasse == saisieUtilisateur        (comparaison en clair)
-APRÈS (sécurisé)   :     BCrypt.Verify(saisieUtilisateur, hash) (vérification cryptographique)
-```
-
-**Migration automatique :** au démarrage, `HasherMotsDePasseExistants()` détecte les mots de passe qui ne commencent pas par `$2` et les convertit automatiquement en hash BCrypt.
-
-### Protection contre les injections SQL
-
-Toutes les requêtes utilisent des **paramètres nommés** (`@param`) via `MySqlCommand.Parameters.AddWithValue()`, empêchant toute injection SQL :
-
-```csharp
-cmd.Parameters.AddWithValue("@rpps", numeroRPPS);
-cmd.Parameters.AddWithValue("@motCle", "%" + motCle + "%");
-```
-
----
-
-## 10. Les trois patterns d'accès aux données à retenir
-
-### Pattern 1 : Lecture simple (`ExecuteReader`)
-
-Utilisé pour récupérer une liste d'entités :
-
-```csharp
-using (MySqlConnection cnx = DbConnexion.Ouvrir())
-using (MySqlCommand cmd = new MySqlCommand("SELECT * FROM PATIENT ORDER BY nom", cnx))
-using (MySqlDataReader reader = cmd.ExecuteReader())
-{
-    while (reader.Read())
-    {
-        liste.Add(new Patient(reader.GetInt32("numPatient"), ...));
-    }
-}
-```
-
-### Pattern 2 : Écriture simple (`ExecuteNonQuery`)
-
-Utilisé pour les INSERT, UPDATE, DELETE :
-
-```csharp
-using (MySqlConnection cnx = DbConnexion.Ouvrir())
-using (MySqlCommand cmd = new MySqlCommand(
-    "INSERT INTO PATIENT (nom, prenom, ...) VALUES (@nom, @prenom, ...)", cnx))
-{
-    cmd.Parameters.AddWithValue("@nom", nom);
-    cmd.ExecuteNonQuery();
-}
-```
-
-### Pattern 3 : Transaction
-
-Utilisé quand plusieurs écritures doivent réussir ensemble (ou échouer ensemble) :
-
-```csharp
-using (MySqlConnection cnx = DbConnexion.Ouvrir())
-using (MySqlTransaction transaction = cnx.BeginTransaction())
-{
-    try
-    {
-        // INSERT ordonnance
-        // INSERT chaque ligne de prescription
-        transaction.Commit();
-    }
-    catch
-    {
-        transaction.Rollback();
-        throw;
-    }
-}
-```
-
-Ce pattern est utilisé dans `OrdonnanceController.EnregistrerOrdonnance()` pour garantir l'**atomicité** de la création d'ordonnance.
-
----
-
-## 11. La base de données
-
-### Schéma relationnel
-
-```
-┌──────────────┐         ┌───────────────────┐         ┌──────────────┐
-│   MEDECIN    │         │    ORDONNANCE     │         │   PATIENT    │
-├──────────────┤    1,n  ├───────────────────┤  n,1    ├──────────────┤
-│ numMedecin PK│◄────────│ numMedecin FK     │────────►│ numPatient PK│
-│ numeroRPPS   │         │ numPatient FK     │         │ nom          │
-│ nom          │         │ numOrdonnance PK  │         │ prenom       │
-│ prenom       │         │ dateEmission      │         │ dateNaissance│
-│ specialite   │         └────────┬──────────┘         │ numeroSecu   │
-│ motDePasse   │                  │ 1,n                └──────┬───────┘
-└──────────────┘                  ▼                           │ n,m
-                          ┌───────────────┐            ┌──────▼────────┐
-                          │   CONTENIR    │            │ETRE_ALLERGIQUE│
-                          ├───────────────┤            ├───────────────┤
-                          │numOrdonnance FK│           │ numPatient FK │
-                          │codeMedicament FK│          │ codeAllergie FK│
-                          │ posologie     │            └───────┬───────┘
-                          │ dureeJours    │                    │
-                          └───────┬───────┘            ┌──────▼───────┐
-                                  │ n,1                │   ALLERGIE   │
-                          ┌───────▼───────┐            ├──────────────┤
-                          │  MEDICAMENT   │            │codeAllergie PK│
-                          ├───────────────┤            │ libelle      │
-                          │codeMedicament PK│          └──────────────┘
-                          │ nom           │
-                          │ dosage        │
-                          └───────┬───────┘
-                                  │ n,m
-                          ┌───────▼───────┐
-                          │   COMPOSER    │
-                          ├───────────────┤
-                          │codeMedicament FK│
-                          │codeMolecule FK │
-                          └───────┬───────┘
-                                  │ n,1
-                          ┌───────▼───────┐
-                          │   MOLECULE    │
-                          ├───────────────┤
-                          │codeMolecule PK│
-                          │ nom           │
-                          └───────────────┘
-```
-
-### Tables et colonnes
-
-| Table | Clé primaire | Colonnes | Rôle |
-|-------|-------------|----------|------|
-| `MEDECIN` | `numMedecin` | numeroRPPS, nom, prenom, specialite, motDePasse | Médecins prescripteurs |
-| `PATIENT` | `numPatient` | nom, prenom, dateNaissance, numeroSecu | Patients |
-| `ALLERGIE` | `codeAllergie` | libelle | Référentiel des allergies |
-| `ETRE_ALLERGIQUE` | (numPatient, codeAllergie) | — | Association patient ↔ allergie |
-| `MEDICAMENT` | `codeMedicament` | nom, dosage | Référentiel des médicaments |
-| `MOLECULE` | `codeMolecule` | nom | Molécules actives |
-| `COMPOSER` | (codeMedicament, codeMolecule) | — | Association médicament ↔ molécule |
-| `ORDONNANCE` | `numOrdonnance` | dateEmission, numMedecin (FK), numPatient (FK) | Ordonnances émises |
-| `CONTENIR` | (numOrdonnance, codeMedicament) | posologie, dureeJours | Lignes de prescription |
-
-### Relations clés
-
-- **PATIENT ↔ ALLERGIE** : relation N:M via `ETRE_ALLERGIQUE`
-- **MEDICAMENT ↔ MOLECULE** : relation N:M via `COMPOSER`
-- **MEDECIN → ORDONNANCE** : relation 1:N (un médecin prescrit plusieurs ordonnances)
-- **PATIENT → ORDONNANCE** : relation 1:N (un patient reçoit plusieurs ordonnances)
-- **ORDONNANCE → CONTENIR → MEDICAMENT** : relation N:M avec attributs (posologie, durée)
-
----
-
-## 12. Les missions implémentées
-
-### Mission 1 — Sécurisation des mots de passe (BCrypt)
-
-**Objectif :** remplacer le stockage des mots de passe en clair par un hashage sécurisé.
-
-**Réalisations :**
-- Intégration de la bibliothèque `BCrypt.Net-Next`
-- Implémentation de `MedecinController.Authentifier()` avec `BCrypt.Verify()`
-- Script de migration automatique `HasherMotsDePasseExistants()` au démarrage
-- Le hash BCrypt inclut un **sel aléatoire** intégré, rendant chaque hash unique même pour des mots de passe identiques
-
-### Mission 2 — Gestion multi-molécules des médicaments
-
-**Objectif :** permettre la consultation de la composition moléculaire de chaque médicament.
-
-**Réalisations :**
-- Création des tables `MOLECULE` et `COMPOSER` (script `mission1_molecules.sql`)
-- Modèle `Molecule.cs`
-- Méthode `MedicamentController.ObtenirMoleculesParMedicament()` avec jointure SQL
-- Vue `MedicamentDetailForm` accessible depuis l'écran de création d'ordonnance
-- Bouton « Voir molécules » dans `OrdonnanceEditForm`
-
-### Mission 3 — Tableau de bord statistique
-
-**Objectif :** offrir une vue analytique des prescriptions sur une période donnée.
-
-**Réalisations :**
-- Vue `TableauBordForm` avec sélection de plage de dates
-- Méthode `OrdonnanceController.ObtenirStatsPrescriptions()` utilisant `GROUP BY` + `COUNT(*)`
-- Affichage des médicaments classés par nombre de prescriptions (ordre décroissant)
-- Bouton « Tableau de bord » dans l'écran principal
-
----
-
-## 13. Prérequis et installation
-
-### Prérequis
-
-- **Windows 10/11**
-- **Visual Studio 2022** (ou supérieur) avec le workload « Développement .NET Desktop »
-- **MySQL 8.x** installé et en cours d'exécution
-- **.NET Framework 4.7.2** (inclus avec Windows 10+)
-
-### Installation
-
-1. **Cloner le dépôt :**
-   ```bash
-   git clone https://github.com/<votre-utilisateur>/GSB.Ordonnances.git
-   ```
-
-2. **Configurer la base de données MySQL :**
-   - Créer la base `gsb_ordonnances` et l'utilisateur `gsb` :
-     ```sql
-     CREATE DATABASE gsb_ordonnances;
-     CREATE USER 'gsb'@'localhost' IDENTIFIED BY 'gsbpass';
-     GRANT ALL PRIVILEGES ON gsb_ordonnances.* TO 'gsb'@'localhost';
-     ```
-   - Importer le schéma de base (tables PATIENT, MEDECIN, ALLERGIE, MEDICAMENT, ORDONNANCE, CONTENIR, ETRE_ALLERGIQUE)
-   - Exécuter les scripts de mission :
-     ```bash
-     mysql -u gsb -p gsb_ordonnances < scripts/mission1_molecules.sql
-     ```
-
-3. **Ouvrir la solution dans Visual Studio :**
-   - Ouvrir `GSB.Ordonnances.sln`
-   - Restaurer les packages NuGet (automatique)
-   - Compiler et lancer (F5)
-
-4. **Connexion :**
-   - Utiliser un numéro RPPS et mot de passe d'un médecin existant en base
-   - Au premier lancement, les mots de passe en clair sont automatiquement hashés
-
----
-
-## Auteurs
-
-- **Zaynab Nour Ebad**
-
----
-
-*Projet réalisé dans le cadre du BTS SIO — Option SLAM*
+| Limite actuelle | Amélioration envisagée |
+| --- | --- |
+| Les identifiants de connexion à la base sont écrits dans `DbConnexion.cs` | Les déplacer dans `App.config` |
+| Le médecin prescripteur se choisit dans une liste, même après connexion | Pré-remplir avec le médecin connecté |
+| Le tableau de bord ne compte pas les ordonnances du jour de fin (la date de fin est prise à minuit) | Passer la fin de journée à la requête |
+| Les molécules s'ajoutent uniquement en SQL | Un écran de gestion des médicaments et molécules |
+| Pas de vérification des allergies au moment de prescrire | Alerter si un médicament contient une molécule à laquelle le patient est allergique |

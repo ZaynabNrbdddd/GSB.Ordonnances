@@ -367,3 +367,4 @@ scripts/node_modules/
 scripts/create_doc.js
 scripts/package.json
 scripts/package-lock.json
+docs/outils/
