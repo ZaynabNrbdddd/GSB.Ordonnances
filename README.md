@@ -105,9 +105,8 @@ Pour arrêter la base sans rien perdre : `docker compose stop`.
 
 ### La démonstration en vidéo
 
-[![Voir la démonstration](docs/video-apercu.png)](docs/GSB-Ordonnances-demo.mp4)
-
-*Cliquer sur l'image pour lancer la vidéo (2 min 15). Le détail de chaque écran est écrit juste en dessous.*
+[![Voir la démonstration](docs/video-apercu.png)](https://youtu.be/bPf_0IvQ5OI)
+*Cliquer sur l'image pour lancer la vidéo sur YouTube (2 min 15, sous-titrée). Le détail de chaque écran est écrit juste en dessous.*
 
 ### Écran par écran
 
