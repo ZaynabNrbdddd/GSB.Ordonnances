@@ -80,7 +80,7 @@ namespace GSB.Ordonnances.Views
             try
             {
                 dgvStats.DataSource = _ordonnanceController.ObtenirStatsPrescriptions(
-                    dtpDebut.Value.Date, dtpFin.Value.Date);
+                    dtpDebut.Value.Date, dtpFin.Value.Date.AddDays(1).AddTicks(-1));
             }
             catch (MySql.Data.MySqlClient.MySqlException ex)
             {
